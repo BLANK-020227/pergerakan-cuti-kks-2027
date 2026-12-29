@@ -56,6 +56,10 @@
     html {
       -webkit-tap-highlight-color: transparent;
       scroll-behavior: smooth;
+      overflow-x: hidden;
+      overflow-x: clip;
+      max-width: 100%;
+      overscroll-behavior-x: none;
     }
 
     body {
@@ -63,6 +67,12 @@
       color: var(--ink-charcoal);
       font-feature-settings: "cv02", "cv03", "cv04", "cv11";
       padding-bottom: 96px;
+      overflow-x: hidden;
+      overflow-x: clip;
+      max-width: 100%;
+      width: 100%;
+      position: relative;
+      overscroll-behavior-x: none;
     }
 
     .tabular-nums { font-variant-numeric: tabular-nums; }
@@ -94,8 +104,9 @@
 
     /* Clean scrollbars */
     .no-scrollbar::-webkit-scrollbar { display: none; }
-    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch; }
 
+    .table-scroll { overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch; }
     .table-scroll::-webkit-scrollbar { height: 7px; width: 7px; }
     .table-scroll::-webkit-scrollbar-track { background: #F6F5F0; }
     .table-scroll::-webkit-scrollbar-thumb { background: #D2D3C9; border-radius: 999px; }
@@ -247,7 +258,7 @@
     <path d="M74 74 C 92 66, 108 72, 106 86 C 90 90, 80 84, 74 74Z" fill="currentColor" opacity="0.4"/>
   </svg>
 
-  <div class="relative z-10 max-w-[1520px] mx-auto px-4 sm:px-6 lg:px-8 pt-4 sm:pt-6">
+  <div class="relative z-10 w-full max-w-[1520px] mx-auto px-4 sm:px-6 lg:px-8 pt-4 sm:pt-6 overflow-x-clip">
 
     <!-- 1. Editorial Header Row (Mirrors "Small steps, Big results ↗" + Notification/Avatar Circles) -->
     <header class="no-print flex items-center justify-between gap-3 mb-4 sm:mb-5">
@@ -342,10 +353,10 @@
     </div>
 
     <!-- 2. Main Editorial Two-Column Studio Grid (Left: Greeting + Hero Card + Group Cards | Right: Schedule Screen) -->
-    <main class="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-6 items-start">
+    <main class="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-6 items-start min-w-0 w-full">
 
       <!-- LEFT COLUMN (Screen 1 Inspiration: Overview, Dark Hero Progress Card, Current Group Cards & Quick Summary) -->
-      <section id="overviewSection" class="no-print lg:col-span-4 xl:col-span-4 space-y-5">
+      <section id="overviewSection" class="no-print lg:col-span-4 xl:col-span-4 space-y-5 min-w-0 w-full">
 
         <!-- Warm Editorial Greeting -->
         <div class="space-y-1">
@@ -439,7 +450,7 @@
       </section>
 
       <!-- RIGHT COLUMN (Screen 2 Inspiration: Schedule Header, Month Selector, Day Strip, Timeline + Full 31-Day Matrix) -->
-      <section id="scheduleSection" class="lg:col-span-8 xl:col-span-8 space-y-4">
+      <section id="scheduleSection" class="lg:col-span-8 xl:col-span-8 space-y-4 min-w-0 w-full">
 
         <!-- Schedule Header Row (Mirrors "< Schedule / Plan today. Build tomorrow. / [Calendar Icon]") -->
         <div class="no-print flex items-center justify-between gap-3">
