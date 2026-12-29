@@ -673,6 +673,12 @@
           <span class="dock-indicator w-4 h-[2px] rounded-full bg-[#1C1E1B] mt-1"></span>
         </button>
 
+        <button onclick="openStandbyModal()" aria-label="Standby &amp; Claim Hour" title="Standby &amp; Claim Hour (CH)"
+          class="relative w-12 h-11 rounded-full flex flex-col items-center justify-center text-[#7B7D75] hover:text-[#1C1E1B] transition">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15.5 14"/></svg>
+          <span id="dockPendingBadge" class="hidden absolute top-1.5 right-1.5 min-w-[16px] h-4 px-1 rounded-full bg-amber-500 text-white text-[9px] font-bold flex items-center justify-center leading-none">0</span>
+        </button>
+
         <button onclick="openAuditModal()" aria-label="Laporan Audit"
           class="w-12 h-11 rounded-full flex flex-col items-center justify-center text-[#7B7D75] hover:text-[#1C1E1B] transition">
           <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
@@ -733,6 +739,256 @@
           + Mohon Cuti Julat Tarikh
         </button>
         <button onclick="closeCellPicker()" class="text-xs text-[#7B7D75] hover:text-[#1C1E1B] py-1 px-2">Tutup</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal 5: Self-Service Standby & Claim Hour (CH) -->
+  <div id="standbyModal" class="hidden fixed inset-0 bg-[#1C1E1B]/45 backdrop-blur-[2px] z-50 flex items-end sm:items-center justify-center sm:p-4 no-print">
+    <div class="bg-white rounded-t-[28px] sm:rounded-[26px] shadow-2xl max-w-2xl w-full max-h-[92vh] flex flex-col overflow-hidden popover-anim sheet-anim border border-[#ECEBE4]">
+      <div class="sm:hidden pt-3 pb-1 flex justify-center bg-[#F6F5F0]">
+        <div class="w-10 h-1 rounded-full bg-[#D5D6CE]"></div>
+      </div>
+
+      <!-- Header -->
+      <div class="bg-[#F6F5F0] px-5 sm:px-6 py-4 border-b border-[#ECEBE4] flex items-center justify-between gap-3">
+        <div>
+          <h2 class="text-[16px] font-bold text-[#1C1E1B] flex items-center gap-2">
+            <span>Standby &amp; Claim Hour (CH)</span>
+            <span id="standbyAdminPendingPill" class="hidden text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 border border-amber-200">0 menunggu</span>
+          </h2>
+          <p class="text-[11px] text-[#7B7D75] mt-0.5">Kumpul jam standby sendiri (Nama + PIN) · Claim CH AM/PM maks 4.0 jam</p>
+        </div>
+        <button onclick="closeStandbyModal()" class="w-9 h-9 rounded-full flex items-center justify-center text-[#7B7D75] hover:text-[#1C1E1B] hover:bg-[#ECEBE4] text-2xl leading-none transition">&times;</button>
+      </div>
+
+      <!-- Inner Tab Switcher -->
+      <div class="px-5 sm:px-6 pt-3 pb-2 bg-white border-b border-[#EFEFE8] flex items-center justify-between gap-2">
+        <div class="inline-flex rounded-full bg-[#ECEBE4]/80 p-1 text-xs font-semibold">
+          <button id="standbyTabMineBtn" onclick="switchStandbyTab('mine')"
+            class="px-3.5 py-1.5 rounded-full transition bg-[#1C1E1B] text-white">
+            Rekod Saya
+          </button>
+          <button id="standbyTabAdminBtn" onclick="switchStandbyTab('admin')"
+            class="editor-only px-3.5 py-1.5 rounded-full transition text-[#6C6E66] hover:text-[#1C1E1B]">
+            Semakan Admin <span id="standbyTabPendingCount" class="ml-1 text-[10px] font-bold text-amber-700"></span>
+          </button>
+        </div>
+        <button id="standbyStaffLogoutBtn" onclick="logoutStaffStandby()" class="hidden text-[11px] font-semibold text-[#7B7D75] hover:text-rose-600 transition">
+          Tukar Staf ↗
+        </button>
+      </div>
+
+      <!-- Body -->
+      <div class="p-5 sm:p-6 overflow-y-auto flex-1 space-y-4 text-sm">
+
+        <!-- TAB 1: REKOD SAYA (STAFF SELF-SERVICE) -->
+        <div id="standbyMineView" class="space-y-4">
+
+          <!-- Staff Login Card (shown when not logged in with Name + PIN) -->
+          <form id="standbyLoginCard" onsubmit="submitStaffPinLogin(event)" class="bg-[#F6F5F0] border border-[#ECEBE4] rounded-2xl p-4 sm:p-5 space-y-3">
+            <div>
+              <h3 class="text-xs font-bold uppercase tracking-wider text-[#1C1E1B]">Pengesahan Petugas (Nama + PIN)</h3>
+              <p class="text-[11px] text-[#7B7D75] mt-0.5">Rekod standby &amp; tuntutan CH anda sahaja. Jadual cuti utama kekal dikunci.</p>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
+              <div class="sm:col-span-8">
+                <label class="block text-[11px] font-semibold text-[#5C5E56] mb-1">Pilih Nama Anda</label>
+                <select id="standbyStaffSelect" required
+                  class="w-full h-11 bg-white border border-[#DFDFD6] rounded-xl px-3 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-[#1C1E1B]/15"></select>
+              </div>
+              <div class="sm:col-span-4">
+                <label class="block text-[11px] font-semibold text-[#5C5E56] mb-1">PIN 4-Digit</label>
+                <input id="standbyPinInput" type="password" inputmode="numeric" maxlength="10" required placeholder="cth: 1001"
+                  class="w-full h-11 bg-white border border-[#DFDFD6] rounded-xl px-3 text-xs font-mono tracking-widest focus:outline-none focus:ring-2 focus:ring-[#1C1E1B]/15" />
+              </div>
+            </div>
+            <div id="standbyLoginError" class="hidden rounded-xl bg-rose-50 border border-rose-200 text-rose-700 px-3 py-2 text-xs font-medium"></div>
+            <div id="standbyLocalHint" class="hidden rounded-xl bg-white border border-[#ECEBE4] text-[#7B7D75] px-3 py-2 text-[11px]">
+              <strong class="text-[#1C1E1B]">Pratonton Tempatan:</strong> Gunakan PIN contoh <code class="font-mono bg-[#F6F5F0] px-1 rounded">1001</code> untuk petugas pertama (<code class="font-mono">1002</code>, <code class="font-mono">1003</code>... ikut urutan).
+            </div>
+            <button id="standbyLoginSubmitBtn" type="submit"
+              class="w-full h-11 rounded-xl bg-[#1C1E1B] hover:bg-[#31342F] text-white text-xs font-semibold transition">
+              Masuk Rekod Standby / CH
+            </button>
+          </form>
+
+          <!-- Authenticated Staff Workspace -->
+          <div id="standbyStaffWorkspace" class="hidden space-y-4">
+            <!-- Staff Identity & Accumulated Balance Hero -->
+            <div class="dark-hero-card rounded-2xl p-4 text-white">
+              <div class="flex items-start justify-between gap-2">
+                <div class="min-w-0">
+                  <p id="standbyUserName" class="text-xs font-bold truncate"></p>
+                  <p id="standbyUserRole" class="text-[11px] text-white/65"></p>
+                </div>
+                <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-white/15 text-white">Akses Peribadi</span>
+              </div>
+              <div class="grid grid-cols-3 gap-2 mt-3 pt-3 border-t border-white/15 text-center tabular-nums">
+                <div>
+                  <p class="text-[10px] text-white/60 uppercase">Baki Tersedia</p>
+                  <p id="sbAvailable" class="text-xl font-bold text-emerald-300 mt-0.5">0.0j</p>
+                </div>
+                <div>
+                  <p class="text-[10px] text-white/60 uppercase">Terkumpul</p>
+                  <p id="sbTotal" class="text-base font-semibold text-white mt-1">0.0j</p>
+                </div>
+                <div>
+                  <p class="text-[10px] text-white/60 uppercase">Claim / Menunggu</p>
+                  <p id="sbClaimed" class="text-base font-semibold text-amber-200 mt-1">0.0j</p>
+                </div>
+              </div>
+            </div>
+
+            <!-- Action Mode Toggle: Tambah Standby vs Tuntut Claim Hour -->
+            <div class="grid grid-cols-2 gap-2">
+              <button type="button" id="sbModeStandbyBtn" onclick="setStandbyFormMode('STANDBY')"
+                class="py-2.5 rounded-xl border text-xs font-bold transition bg-[#1C1E1B] text-white border-[#1C1E1B]">
+                + Rekod Standby
+              </button>
+              <button type="button" id="sbModeClaimBtn" onclick="setStandbyFormMode('CLAIM')"
+                class="py-2.5 rounded-xl border text-xs font-bold transition bg-[#F6F5F0] text-[#5C5E56] border-[#ECEBE4] hover:bg-[#ECEBE4]">
+                − Tuntut Claim Hour (CH)
+              </button>
+            </div>
+
+            <!-- STANDBY FORM -->
+            <form id="standbyEntryForm" onsubmit="submitStandbyForm(event)" class="bg-[#F6F5F0] border border-[#ECEBE4] rounded-2xl p-4 space-y-3">
+              <div>
+                <label class="block text-[11px] font-bold text-[#5C5E56] uppercase tracking-wide mb-1.5">Pilih Tugas Standby</label>
+                <input type="hidden" id="sbCategoryInput" value="B16 AM" />
+                <div id="sbCategoryChips" class="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
+                  <button type="button" data-cat="B16 AM" data-hrs="0.5" onclick="selectStandbyCat('B16 AM', 0.5)" class="sb-cat-chip px-2.5 py-2 rounded-xl border text-left transition bg-[#1C1E1B] text-white border-[#1C1E1B]">
+                    <div class="text-xs font-bold">B16 AM</div>
+                    <div class="text-[10px] opacity-75">7:30–8:00am · +0.5j</div>
+                  </button>
+                  <button type="button" data-cat="TRIAGE AM" data-hrs="0.5" onclick="selectStandbyCat('TRIAGE AM', 0.5)" class="sb-cat-chip px-2.5 py-2 rounded-xl border text-left transition bg-white text-[#1C1E1B] border-[#DFDFD6]">
+                    <div class="text-xs font-bold">Triage AM</div>
+                    <div class="text-[10px] opacity-75">7:30–8:00am · +0.5j</div>
+                  </button>
+                  <button type="button" data-cat="K5" data-hrs="1.0" onclick="selectStandbyCat('K5', 1.0)" class="sb-cat-chip px-2.5 py-2 rounded-xl border text-left transition bg-white text-[#1C1E1B] border-[#DFDFD6]">
+                    <div class="text-xs font-bold">K5</div>
+                    <div class="text-[10px] opacity-75">7:00–8:00am · +1.0j</div>
+                  </button>
+                  <button type="button" data-cat="B16 LUNCH" data-hrs="1.0" onclick="selectStandbyCat('B16 LUNCH', 1.0)" class="sb-cat-chip px-2.5 py-2 rounded-xl border text-left transition bg-white text-[#1C1E1B] border-[#DFDFD6]">
+                    <div class="text-xs font-bold">B16 Lunch</div>
+                    <div class="text-[10px] opacity-75">1:00–2:00pm · +1.0j</div>
+                  </button>
+                  <button type="button" data-cat="LAIN-LAIN" data-hrs="" onclick="selectStandbyCat('LAIN-LAIN', null)" class="sb-cat-chip col-span-2 px-2.5 py-2 rounded-xl border text-left transition bg-white text-[#1C1E1B] border-[#DFDFD6]">
+                    <div class="text-xs font-bold">Lain-lain (≥9pm / Extended Hour)</div>
+                    <div class="text-[10px] opacity-75">Masukkan jam sendiri &amp; catatan</div>
+                  </button>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <div>
+                  <label class="block text-[11px] font-semibold text-[#5C5E56] mb-1">Tarikh Standby</label>
+                  <input id="sbDateInput" type="date" required min="2027-01-01" max="2027-12-31"
+                    class="w-full h-10 bg-white border border-[#DFDFD6] rounded-xl px-3 text-xs font-medium" />
+                </div>
+                <div id="sbCustomHoursWrap" class="hidden">
+                  <label class="block text-[11px] font-semibold text-[#5C5E56] mb-1">Jumlah Jam (0.5 – 12.0)</label>
+                  <input id="sbHoursInput" type="number" step="0.5" min="0.5" max="12" value="1"
+                    class="w-full h-10 bg-white border border-[#DFDFD6] rounded-xl px-3 text-xs font-medium" />
+                </div>
+              </div>
+
+              <div>
+                <label class="block text-[11px] font-semibold text-[#5C5E56] mb-1">Catatan (Pilihan / Wajib untuk Lain-lain)</label>
+                <input id="sbNoteInput" type="text" placeholder="cth: Extended hour 9pm–11pm, kes kecemasan..."
+                  class="w-full h-10 bg-white border border-[#DFDFD6] rounded-xl px-3 text-xs" />
+              </div>
+
+              <button id="sbSubmitStandbyBtn" type="submit"
+                class="w-full h-10 rounded-xl bg-[#1C1E1B] hover:bg-[#31342F] text-white text-xs font-semibold transition">
+                Simpan Rekod Standby
+              </button>
+            </form>
+
+            <!-- CLAIM HOUR FORM -->
+            <form id="claimEntryForm" onsubmit="submitClaimForm(event)" class="hidden bg-[#F6F5F0] border border-[#ECEBE4] rounded-2xl p-4 space-y-3">
+              <div class="grid grid-cols-2 gap-2">
+                <input type="hidden" id="chSessionInput" value="CH AM" />
+                <button type="button" data-sess="CH AM" onclick="selectClaimSession('CH AM')" class="ch-sess-chip py-2.5 rounded-xl border text-xs font-bold transition bg-cyan-900 text-white border-cyan-900">
+                  CH AM <span class="font-normal opacity-80">(≤ 4.0j)</span>
+                </button>
+                <button type="button" data-sess="CH PM" onclick="selectClaimSession('CH PM')" class="ch-sess-chip py-2.5 rounded-xl border text-xs font-bold transition bg-white text-[#1C1E1B] border-[#DFDFD6]">
+                  CH PM <span class="font-normal opacity-75">(≤ 4.0j)</span>
+                </button>
+              </div>
+
+              <div class="grid grid-cols-2 gap-2.5">
+                <div>
+                  <label class="block text-[11px] font-semibold text-[#5C5E56] mb-1">Tarikh Claim</label>
+                  <input id="chDateInput" type="date" required min="2027-01-01" max="2027-12-31"
+                    class="w-full h-10 bg-white border border-[#DFDFD6] rounded-xl px-3 text-xs font-medium" />
+                </div>
+                <div>
+                  <label class="block text-[11px] font-semibold text-[#5C5E56] mb-1">Jam Claim (Maks 4.0)</label>
+                  <input id="chHoursInput" type="number" step="0.5" min="0.5" max="4" value="2" required
+                    class="w-full h-10 bg-white border border-[#DFDFD6] rounded-xl px-3 text-xs font-medium" />
+                </div>
+              </div>
+
+              <div>
+                <label class="block text-[11px] font-semibold text-[#5C5E56] mb-1">Catatan (Pilihan)</label>
+                <input id="chNoteInput" type="text" placeholder="cth: Urusan keluarga / temu janji"
+                  class="w-full h-10 bg-white border border-[#DFDFD6] rounded-xl px-3 text-xs" />
+              </div>
+
+              <div class="text-[11px] text-amber-900 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2">
+                Permohonan dihantar sebagai <strong>MENUNGGU</strong>. Bila Admin luluskan, kod <strong>CH</strong> akan automatik ditanda pada jadual 2027.
+              </div>
+
+              <button id="chSubmitClaimBtn" type="submit"
+                class="w-full h-10 rounded-xl bg-cyan-800 hover:bg-cyan-900 text-white text-xs font-semibold transition">
+                Hantar Permohonan Claim Hour
+              </button>
+            </form>
+
+            <!-- Personal History -->
+            <div class="space-y-2">
+              <h4 class="text-xs font-bold text-[#1C1E1B] uppercase tracking-wide">Sejarah Rekod Saya</h4>
+              <div id="standbyMyLogsList" class="space-y-1.5 max-h-56 overflow-y-auto pr-1"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 2: SEMAKAN ADMIN (PILIHAN B: 1-KLIK LULUS / TOLAK) -->
+        <div id="standbyAdminView" class="hidden space-y-4">
+          <div class="space-y-2">
+            <h3 class="text-xs font-bold text-[#1C1E1B] uppercase tracking-wide">Permohonan Claim Hour Menunggu Kelulusan</h3>
+            <div id="standbyPendingList" class="space-y-2"></div>
+          </div>
+
+          <div class="space-y-2 pt-3 border-t border-[#EFEFE8]">
+            <h3 class="text-xs font-bold text-[#1C1E1B] uppercase tracking-wide">Ringkasan Baki Jam Standby Semua Petugas</h3>
+            <div class="overflow-x-auto border border-[#ECEBE4] rounded-xl">
+              <table class="w-full text-[11px] border-collapse tabular-nums">
+                <thead>
+                  <tr class="bg-[#F6F5F0] text-[#5C5E56] border-b border-[#ECEBE4]">
+                    <th class="py-2 px-2.5 text-left">Nama Petugas</th>
+                    <th class="py-2 px-2 text-center">Terkumpul</th>
+                    <th class="py-2 px-2 text-center">Claim Lulus</th>
+                    <th class="py-2 px-2 text-center">Menunggu</th>
+                    <th class="py-2 px-2 text-center">Baki</th>
+                  </tr>
+                </thead>
+                <tbody id="standbyAdminSummaryBody" class="divide-y divide-[#EFEFE8]"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="space-y-2 pt-3 border-t border-[#EFEFE8]">
+            <h3 class="text-xs font-bold text-[#1C1E1B] uppercase tracking-wide">Rekod Terkini</h3>
+            <div id="standbyAdminLogsList" class="space-y-1.5 max-h-52 overflow-y-auto pr-1"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="px-5 sm:px-6 py-3 border-t border-[#ECEBE4] bg-[#F6F5F0] flex justify-end">
+        <button onclick="closeStandbyModal()" class="h-9 px-4 text-xs font-semibold rounded-full bg-white border border-[#DFDFD6] hover:bg-[#EFEFE9] text-[#1C1E1B] transition">Tutup</button>
       </div>
     </div>
   </div>
@@ -1232,6 +1488,9 @@
       }
       document.getElementById("adminNameLabel").textContent = adminName;
       renderModeAndBrushes();
+      if (typeof updateStandbyPendingBadges === "function" && typeof standbyCache !== "undefined") {
+        updateStandbyPendingBadges(standbyCache.pendingCount || 0);
+      }
     }
 
     function openAdminLoginModal() {
@@ -1460,6 +1719,10 @@
               editorSessionToken = "";
               sessionStorage.removeItem(SESSION_TOKEN_KEY);
             }
+            if (typeof standbyCache !== "undefined") {
+              standbyCache.pendingCount = Number(res.pendingClaimCount) || 0;
+              updateStandbyPendingBadges(standbyCache.pendingCount);
+            }
           }
           if (res && res.found && res.data && Array.isArray(res.data.staffList)) {
             staffList = res.data.staffList;
@@ -1510,6 +1773,7 @@
       renderMonthTabs();
       renderTable();
       updateUndoButton();
+      if (typeof refreshStandbyData === "function") refreshStandbyData();
 
       if (IS_APPS_SCRIPT) {
         const syncBtn = document.getElementById("syncSheetBtn");
@@ -2877,6 +3141,7 @@
         closeStaffModal();
         closeAuditModal();
         closeAdminLoginModal();
+        closeStandbyModal();
         closeToolsMenu();
         return;
       }
@@ -2893,6 +3158,473 @@
         }
       }
     });
+
+    /* =======================================================
+     *  SELF-SERVICE STANDBY & CLAIM HOUR (CH) MODULE
+     * ======================================================= */
+    const STANDBY_LOCAL_KEY = "kks_standby_logs_2027_v1";
+    const STAFF_TOKEN_KEY = "kks_staff_standby_token_2027";
+    let staffStandbyToken = sessionStorage.getItem(STAFF_TOKEN_KEY) || "";
+    let staffStandbyUser = null;
+    let standbyCurrentTab = "mine";
+    let standbyFormMode = "STANDBY";
+    let standbySelectedCat = "B16 AM";
+    let standbyFixedHours = 0.5;
+    let standbyCache = { pendingCount: 0, myBalance: null, myLogs: [], allLogs: [], pendingClaims: [], staffSummaries: [] };
+
+    function updateStandbyPendingBadges(count) {
+      const n = Number(count) || 0;
+      const dockBadge = document.getElementById("dockPendingBadge");
+      if (dockBadge) {
+        dockBadge.textContent = n;
+        dockBadge.classList.toggle("hidden", !(canEdit && n > 0));
+      }
+      const pill = document.getElementById("standbyAdminPendingPill");
+      if (pill) {
+        pill.textContent = `${n} menunggu`;
+        pill.classList.toggle("hidden", !(canEdit && n > 0));
+      }
+      const tabCnt = document.getElementById("standbyTabPendingCount");
+      if (tabCnt) tabCnt.textContent = n > 0 ? `(${n})` : "";
+    }
+
+    function readLocalStandbyLogs() {
+      try {
+        const raw = localStorage.getItem(STANDBY_LOCAL_KEY);
+        return raw ? JSON.parse(raw) : [];
+      } catch (e) { return []; }
+    }
+
+    function writeLocalStandbyLogs(logs) {
+      try { localStorage.setItem(STANDBY_LOCAL_KEY, JSON.stringify(logs)); } catch (e) {}
+    }
+
+    function computeLocalBalance(logs, staffName) {
+      const t = String(staffName || "").toUpperCase();
+      let standbyTotal = 0, claimedApproved = 0, claimedPending = 0;
+      logs.forEach(r => {
+        if (r.name !== t) return;
+        if (r.type === "STANDBY" && r.status !== "DITOLAK") standbyTotal += Math.abs(Number(r.hours) || 0);
+        else if (r.type === "CLAIM") {
+          if (r.status === "LULUS") claimedApproved += Math.abs(Number(r.hours) || 0);
+          else if (r.status === "MENUNGGU") claimedPending += Math.abs(Number(r.hours) || 0);
+        }
+      });
+      standbyTotal = Math.round(standbyTotal * 100) / 100;
+      claimedApproved = Math.round(claimedApproved * 100) / 100;
+      claimedPending = Math.round(claimedPending * 100) / 100;
+      return {
+        standbyTotal,
+        claimedApproved,
+        claimedPending,
+        available: Math.round((standbyTotal - claimedApproved - claimedPending) * 100) / 100
+      };
+    }
+
+    function openStandbyModal(defaultTab) {
+      closeCellPicker();
+      const sel = document.getElementById("standbyStaffSelect");
+      sel.innerHTML = staffList.map(s => `<option value="${escapeHtml(s.name)}">${escapeHtml(s.name)} (${escapeHtml(s.role)})</option>`).join("");
+
+      const defaultDate = `${YEAR}-${pad2(currentMonth + 1)}-${pad2(selectedDay || 1)}`;
+      document.getElementById("sbDateInput").value = defaultDate;
+      document.getElementById("chDateInput").value = defaultDate;
+      document.getElementById("standbyLoginError").classList.add("hidden");
+      document.getElementById("standbyLocalHint").classList.toggle("hidden", Boolean(IS_APPS_SCRIPT));
+
+      if (defaultTab === "admin" && canEdit) switchStandbyTab("admin");
+      else switchStandbyTab("mine");
+
+      document.getElementById("standbyModal").classList.remove("hidden");
+      refreshStandbyData();
+    }
+
+    function closeStandbyModal() {
+      document.getElementById("standbyModal").classList.add("hidden");
+    }
+
+    function switchStandbyTab(tab) {
+      if (tab === "admin" && !canEdit) tab = "mine";
+      standbyCurrentTab = tab;
+      const mineBtn = document.getElementById("standbyTabMineBtn");
+      const adminBtn = document.getElementById("standbyTabAdminBtn");
+      document.getElementById("standbyMineView").classList.toggle("hidden", tab !== "mine");
+      document.getElementById("standbyAdminView").classList.toggle("hidden", tab !== "admin");
+
+      if (tab === "mine") {
+        mineBtn.className = "px-3.5 py-1.5 rounded-full transition bg-[#1C1E1B] text-white";
+        if (adminBtn) adminBtn.className = "editor-only px-3.5 py-1.5 rounded-full transition text-[#6C6E66] hover:text-[#1C1E1B]";
+      } else {
+        mineBtn.className = "px-3.5 py-1.5 rounded-full transition text-[#6C6E66] hover:text-[#1C1E1B]";
+        if (adminBtn) adminBtn.className = "editor-only px-3.5 py-1.5 rounded-full transition bg-[#1C1E1B] text-white";
+      }
+    }
+
+    function setStandbyFormMode(mode) {
+      standbyFormMode = mode;
+      const sbBtn = document.getElementById("sbModeStandbyBtn");
+      const chBtn = document.getElementById("sbModeClaimBtn");
+      document.getElementById("standbyEntryForm").classList.toggle("hidden", mode !== "STANDBY");
+      document.getElementById("claimEntryForm").classList.toggle("hidden", mode !== "CLAIM");
+      if (mode === "STANDBY") {
+        sbBtn.className = "py-2.5 rounded-xl border text-xs font-bold transition bg-[#1C1E1B] text-white border-[#1C1E1B]";
+        chBtn.className = "py-2.5 rounded-xl border text-xs font-bold transition bg-[#F6F5F0] text-[#5C5E56] border-[#ECEBE4] hover:bg-[#ECEBE4]";
+      } else {
+        sbBtn.className = "py-2.5 rounded-xl border text-xs font-bold transition bg-[#F6F5F0] text-[#5C5E56] border-[#ECEBE4] hover:bg-[#ECEBE4]";
+        chBtn.className = "py-2.5 rounded-xl border text-xs font-bold transition bg-cyan-900 text-white border-cyan-900";
+      }
+    }
+
+    function selectStandbyCat(cat, fixedHrs) {
+      standbySelectedCat = cat;
+      standbyFixedHours = fixedHrs;
+      document.getElementById("sbCategoryInput").value = cat;
+      document.getElementById("sbCustomHoursWrap").classList.toggle("hidden", fixedHrs !== null);
+      document.querySelectorAll(".sb-cat-chip").forEach(btn => {
+        const active = btn.getAttribute("data-cat") === cat;
+        btn.className = `sb-cat-chip ${btn.getAttribute("data-cat") === "LAIN-LAIN" ? "col-span-2 " : ""}px-2.5 py-2 rounded-xl border text-left transition ${
+          active ? "bg-[#1C1E1B] text-white border-[#1C1E1B]" : "bg-white text-[#1C1E1B] border-[#DFDFD6] hover:bg-[#F6F5F0]"
+        }`;
+      });
+    }
+
+    function selectClaimSession(sess) {
+      document.getElementById("chSessionInput").value = sess;
+      document.querySelectorAll(".ch-sess-chip").forEach(btn => {
+        const active = btn.getAttribute("data-sess") === sess;
+        btn.className = `ch-sess-chip py-2.5 rounded-xl border text-xs font-bold transition ${
+          active ? "bg-cyan-900 text-white border-cyan-900" : "bg-white text-[#1C1E1B] border-[#DFDFD6] hover:bg-[#F6F5F0]"
+        }`;
+      });
+    }
+
+    function submitStaffPinLogin(event) {
+      event.preventDefault();
+      const name = document.getElementById("standbyStaffSelect").value;
+      const pin = document.getElementById("standbyPinInput").value.trim();
+      const errEl = document.getElementById("standbyLoginError");
+      const btn = document.getElementById("standbyLoginSubmitBtn");
+      errEl.classList.add("hidden");
+
+      if (IS_APPS_SCRIPT) {
+        btn.disabled = true;
+        btn.textContent = "Mengesahkan PIN...";
+        google.script.run
+          .withSuccessHandler(res => {
+            btn.disabled = false;
+            btn.textContent = "Masuk Rekod Standby / CH";
+            if (res && res.ok) {
+              staffStandbyToken = res.token;
+              staffStandbyUser = res.staff;
+              sessionStorage.setItem(STAFF_TOKEN_KEY, staffStandbyToken);
+              document.getElementById("standbyPinInput").value = "";
+              refreshStandbyData();
+            } else {
+              errEl.textContent = (res && res.message) || "PIN tidak tepat.";
+              errEl.classList.remove("hidden");
+            }
+          })
+          .withFailureHandler(err => {
+            btn.disabled = false;
+            btn.textContent = "Masuk Rekod Standby / CH";
+            errEl.textContent = "Ralat pelayan: " + (err && err.message ? err.message : err);
+            errEl.classList.remove("hidden");
+          })
+          .verifyStaffPin(name, pin);
+      } else {
+        const idx = staffList.findIndex(s => s.name === name);
+        const expectedPin = String(1001 + (idx >= 0 ? idx : 0));
+        if (pin !== expectedPin) {
+          errEl.textContent = `PIN tidak tepat. (Pratonton tempatan: guna ${expectedPin} untuk ${name})`;
+          errEl.classList.remove("hidden");
+          return;
+        }
+        staffStandbyToken = "local_staff_" + name;
+        staffStandbyUser = { name, role: staffList[idx].role };
+        sessionStorage.setItem(STAFF_TOKEN_KEY, staffStandbyToken);
+        document.getElementById("standbyPinInput").value = "";
+        refreshStandbyData();
+      }
+    }
+
+    function logoutStaffStandby() {
+      const tok = staffStandbyToken;
+      staffStandbyToken = "";
+      staffStandbyUser = null;
+      sessionStorage.removeItem(STAFF_TOKEN_KEY);
+      if (IS_APPS_SCRIPT && tok) google.script.run.logoutStaffSession(tok);
+      renderStandbyUI();
+    }
+
+    function refreshStandbyData() {
+      if (IS_APPS_SCRIPT) {
+        google.script.run
+          .withSuccessHandler(res => {
+            if (!res || !res.ok) return;
+            standbyCache = res;
+            staffStandbyUser = res.staffUser || null;
+            if (!staffStandbyUser && staffStandbyToken) {
+              staffStandbyToken = "";
+              sessionStorage.removeItem(STAFF_TOKEN_KEY);
+            }
+            updateStandbyPendingBadges(res.pendingCount || 0);
+            renderStandbyUI();
+          })
+          .getStandbyData(staffStandbyToken, editorSessionToken);
+      } else {
+        const logs = readLocalStandbyLogs();
+        if (!staffStandbyUser && staffStandbyToken.startsWith("local_staff_")) {
+          const n = staffStandbyToken.replace("local_staff_", "");
+          const s = staffList.find(x => x.name === n);
+          if (s) staffStandbyUser = { name: s.name, role: s.role };
+        }
+        const pendingClaims = logs.filter(r => r.type === "CLAIM" && r.status === "MENUNGGU");
+        standbyCache = {
+          pendingCount: pendingClaims.length,
+          staffUser: staffStandbyUser,
+          myBalance: staffStandbyUser ? computeLocalBalance(logs, staffStandbyUser.name) : null,
+          myLogs: staffStandbyUser ? logs.filter(r => r.name === staffStandbyUser.name).slice().reverse() : [],
+          pendingClaims,
+          allLogs: logs.slice().reverse(),
+          staffSummaries: staffList.map(s => ({ name: s.name, role: s.role, ...computeLocalBalance(logs, s.name) }))
+        };
+        updateStandbyPendingBadges(pendingClaims.length);
+        renderStandbyUI();
+      }
+    }
+
+    function statusBadgeHtml(status) {
+      if (status === "LULUS") return `<span class="px-1.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[9.5px] font-bold">LULUS</span>`;
+      if (status === "DITOLAK") return `<span class="px-1.5 py-0.5 rounded-full bg-rose-100 text-rose-700 text-[9.5px] font-bold">DITOLAK</span>`;
+      if (status === "MENUNGGU") return `<span class="px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[9.5px] font-bold">MENUNGGU</span>`;
+      return `<span class="px-1.5 py-0.5 rounded-full bg-[#ECEBE4] text-[#5C5E56] text-[9.5px] font-bold">DIREKOD</span>`;
+    }
+
+    function renderStandbyUI() {
+      const loggedIn = Boolean(staffStandbyUser);
+      document.getElementById("standbyLoginCard").classList.toggle("hidden", loggedIn);
+      document.getElementById("standbyStaffWorkspace").classList.toggle("hidden", !loggedIn);
+      document.getElementById("standbyStaffLogoutBtn").classList.toggle("hidden", !loggedIn);
+
+      if (loggedIn) {
+        document.getElementById("standbyUserName").textContent = staffStandbyUser.name;
+        document.getElementById("standbyUserRole").textContent = staffStandbyUser.role;
+        const b = standbyCache.myBalance || { standbyTotal: 0, claimedApproved: 0, claimedPending: 0, available: 0 };
+        document.getElementById("sbAvailable").textContent = `${b.available}j`;
+        document.getElementById("sbTotal").textContent = `${b.standbyTotal}j`;
+        document.getElementById("sbClaimed").textContent = `${Math.round((b.claimedApproved + b.claimedPending) * 100) / 100}j`;
+
+        const myLogsEl = document.getElementById("standbyMyLogsList");
+        const myLogs = standbyCache.myLogs || [];
+        myLogsEl.innerHTML = myLogs.length === 0
+          ? `<div class="text-xs text-[#7B7D75] text-center py-4 bg-[#F6F5F0] rounded-xl">Belum ada rekod standby atau Claim Hour.</div>`
+          : myLogs.map(r => `
+            <div class="flex items-center justify-between gap-2 bg-white border border-[#ECEBE4] rounded-xl px-3 py-2 text-xs">
+              <div class="min-w-0">
+                <div class="font-semibold text-[#1C1E1B] truncate">${escapeHtml(r.category)} ${r.note ? `<span class="font-normal text-[#7B7D75]">· ${escapeHtml(r.note)}</span>` : ""}</div>
+                <div class="text-[10px] text-[#7B7D75]">${escapeHtml(r.date)}</div>
+              </div>
+              <div class="flex items-center gap-2 shrink-0">
+                <span class="font-mono font-bold ${r.hours >= 0 ? "text-emerald-700" : "text-cyan-800"}">${r.hours >= 0 ? "+" : ""}${r.hours}j</span>
+                ${statusBadgeHtml(r.status)}
+              </div>
+            </div>`).join("");
+      }
+
+      // Admin View
+      if (canEdit) {
+        const pendingEl = document.getElementById("standbyPendingList");
+        const pending = standbyCache.pendingClaims || [];
+        pendingEl.innerHTML = pending.length === 0
+          ? `<div class="text-xs text-[#7B7D75] text-center py-4 bg-[#F6F5F0] rounded-xl">Tiada permohonan Claim Hour menunggu kelulusan.</div>`
+          : pending.map(r => `
+            <div class="flex flex-wrap items-center justify-between gap-2 bg-amber-50/70 border border-amber-200 rounded-xl px-3.5 py-2.5 text-xs">
+              <div class="min-w-0">
+                <div class="font-bold text-[#1C1E1B]">${escapeHtml(r.name)} <span class="font-normal text-[#6C6E66]">(${escapeHtml(r.role)})</span></div>
+                <div class="text-[11px] text-amber-900 mt-0.5">${escapeHtml(r.category)} · <strong>${Math.abs(r.hours)} jam</strong> · ${escapeHtml(r.date)}${r.note ? ` · ${escapeHtml(r.note)}` : ""}</div>
+              </div>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <button onclick="adminReviewClaim('${escapeHtml(r.id)}', 'LULUS')" class="px-3 py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white font-semibold transition">✓ Lulus</button>
+                <button onclick="adminReviewClaim('${escapeHtml(r.id)}', 'DITOLAK')" class="px-3 py-1.5 rounded-lg bg-white border border-rose-200 hover:bg-rose-50 text-rose-700 font-semibold transition">✕ Tolak</button>
+              </div>
+            </div>`).join("");
+
+        const sumBody = document.getElementById("standbyAdminSummaryBody");
+        const sums = (standbyCache.staffSummaries || []).filter(s => s.standbyTotal > 0 || s.claimedApproved > 0 || s.claimedPending > 0);
+        sumBody.innerHTML = sums.length === 0
+          ? `<tr><td colspan="5" class="py-4 text-center text-[#7B7D75]">Belum ada jam standby direkodkan.</td></tr>`
+          : sums.map(s => `
+            <tr>
+              <td class="py-1.5 px-2.5 font-semibold text-[#1C1E1B]">${escapeHtml(s.name)}</td>
+              <td class="py-1.5 px-2 text-center">${s.standbyTotal}j</td>
+              <td class="py-1.5 px-2 text-center text-cyan-800">${s.claimedApproved}j</td>
+              <td class="py-1.5 px-2 text-center text-amber-700">${s.claimedPending}j</td>
+              <td class="py-1.5 px-2 text-center font-bold text-emerald-700">${s.available}j</td>
+            </tr>`).join("");
+
+        const allEl = document.getElementById("standbyAdminLogsList");
+        const all = standbyCache.allLogs || [];
+        allEl.innerHTML = all.length === 0
+          ? `<div class="text-xs text-[#7B7D75] text-center py-3">Tiada rekod.</div>`
+          : all.map(r => `
+            <div class="flex items-center justify-between gap-2 bg-white border border-[#ECEBE4] rounded-xl px-3 py-2 text-[11px]">
+              <div class="min-w-0">
+                <div class="font-semibold text-[#1C1E1B] truncate">${escapeHtml(r.name)} · ${escapeHtml(r.category)}</div>
+                <div class="text-[10px] text-[#7B7D75]">${escapeHtml(r.date)}${r.note ? ` · ${escapeHtml(r.note)}` : ""}</div>
+              </div>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <span class="font-mono font-bold ${r.hours >= 0 ? "text-emerald-700" : "text-cyan-800"}">${r.hours >= 0 ? "+" : ""}${r.hours}j</span>
+                ${statusBadgeHtml(r.status)}
+                <button onclick="adminDeleteStandby('${escapeHtml(r.id)}')" title="Padam rekod" class="text-rose-500 hover:text-rose-700 px-1 font-bold">&times;</button>
+              </div>
+            </div>`).join("");
+      }
+    }
+
+    function submitStandbyForm(event) {
+      event.preventDefault();
+      const cat = document.getElementById("sbCategoryInput").value;
+      const dateStr = document.getElementById("sbDateInput").value;
+      const note = document.getElementById("sbNoteInput").value.trim();
+      const hours = standbyFixedHours !== null ? standbyFixedHours : Number(document.getElementById("sbHoursInput").value);
+      if (cat === "LAIN-LAIN" && !note) {
+        showToast("Sila isi catatan untuk standby Lain-lain.");
+        return;
+      }
+
+      const btn = document.getElementById("sbSubmitStandbyBtn");
+      if (IS_APPS_SCRIPT) {
+        btn.disabled = true;
+        btn.textContent = "Menyimpan...";
+        google.script.run
+          .withSuccessHandler(res => {
+            btn.disabled = false;
+            btn.textContent = "Simpan Rekod Standby";
+            showToast((res && res.message) || "Selesai.");
+            if (res && res.ok) {
+              document.getElementById("sbNoteInput").value = "";
+              refreshStandbyData();
+            }
+          })
+          .withFailureHandler(err => {
+            btn.disabled = false;
+            btn.textContent = "Simpan Rekod Standby";
+            showToast("Ralat: " + (err && err.message ? err.message : err));
+          })
+          .submitStandbyEntry(staffStandbyToken, { type: "STANDBY", category: cat, date: dateStr, hours, note });
+      } else {
+        const logs = readLocalStandbyLogs();
+        logs.push({
+          id: "SB-" + Date.now(), date: dateStr, name: staffStandbyUser.name, role: staffStandbyUser.role,
+          type: "STANDBY", category: cat, hours: Math.round(hours * 100) / 100, note, status: "DIREKOD"
+        });
+        writeLocalStandbyLogs(logs);
+        document.getElementById("sbNoteInput").value = "";
+        showToast(`Standby ${cat} (+${hours} jam) direkodkan.`);
+        refreshStandbyData();
+      }
+    }
+
+    function submitClaimForm(event) {
+      event.preventDefault();
+      const cat = document.getElementById("chSessionInput").value;
+      const dateStr = document.getElementById("chDateInput").value;
+      const hours = Number(document.getElementById("chHoursInput").value);
+      const note = document.getElementById("chNoteInput").value.trim();
+
+      if (isNaN(hours) || hours < 0.5 || hours > 4) {
+        showToast("Claim Hour mestilah antara 0.5 hingga maksimum 4.0 jam.");
+        return;
+      }
+
+      const btn = document.getElementById("chSubmitClaimBtn");
+      if (IS_APPS_SCRIPT) {
+        btn.disabled = true;
+        btn.textContent = "Menghantar...";
+        google.script.run
+          .withSuccessHandler(res => {
+            btn.disabled = false;
+            btn.textContent = "Hantar Permohonan Claim Hour";
+            showToast((res && res.message) || "Selesai.");
+            if (res && res.ok) {
+              document.getElementById("chNoteInput").value = "";
+              refreshStandbyData();
+            }
+          })
+          .withFailureHandler(err => {
+            btn.disabled = false;
+            btn.textContent = "Hantar Permohonan Claim Hour";
+            showToast("Ralat: " + (err && err.message ? err.message : err));
+          })
+          .submitStandbyEntry(staffStandbyToken, { type: "CLAIM", category: cat, date: dateStr, hours, note });
+      } else {
+        const logs = readLocalStandbyLogs();
+        const bal = computeLocalBalance(logs, staffStandbyUser.name);
+        if (hours > bal.available) {
+          showToast(`Baki jam tidak mencukupi (Tersedia: ${bal.available}j).`);
+          return;
+        }
+        logs.push({
+          id: "CH-" + Date.now(), date: dateStr, name: staffStandbyUser.name, role: staffStandbyUser.role,
+          type: "CLAIM", category: cat, hours: -Math.round(hours * 100) / 100, note, status: "MENUNGGU"
+        });
+        writeLocalStandbyLogs(logs);
+        document.getElementById("chNoteInput").value = "";
+        showToast(`Permohonan ${cat} (${hours}j) dihantar (MENUNGGU).`);
+        refreshStandbyData();
+      }
+    }
+
+    function adminReviewClaim(entryId, decision) {
+      if (!canEdit) return;
+      if (IS_APPS_SCRIPT) {
+        google.script.run
+          .withSuccessHandler(res => {
+            showToast((res && res.message) || "Selesai.");
+            refreshStandbyData();
+            if (res && res.calendarUpdated) syncFromGoogleSheet();
+          })
+          .withFailureHandler(err => showToast("Ralat: " + (err && err.message ? err.message : err)))
+          .reviewStandbyClaim(editorSessionToken, entryId, decision);
+      } else {
+        const logs = readLocalStandbyLogs();
+        const target = logs.find(r => r.id === entryId);
+        if (!target) return;
+        target.status = decision;
+        writeLocalStandbyLogs(logs);
+        if (decision === "LULUS" && /^\d{4}-\d{2}-\d{2}$/.test(target.date)) {
+          const [yr, mo, dy] = target.date.split("-").map(Number);
+          const sObj = staffList.find(s => s.name === target.name);
+          if (yr === YEAR && sObj) {
+            ensureScheduleSlot(mo - 1, sObj.id);
+            schedule[mo - 1][sObj.id][dy] = "CH";
+            notes[noteKey(mo - 1, sObj.id, dy)] = `${target.category} (${Math.abs(target.hours)} jam)` + (target.note ? ` — ${target.note}` : "");
+            saveToStorage(false);
+            renderTable();
+          }
+        }
+        showToast(decision === "LULUS" ? "Diluluskan & kod CH ditanda pada jadual!" : "Permohonan ditolak.");
+        refreshStandbyData();
+      }
+    }
+
+    function adminDeleteStandby(entryId) {
+      if (!canEdit) return;
+      if (!confirm("Padam rekod Standby / Claim Hour ini?")) return;
+      if (IS_APPS_SCRIPT) {
+        google.script.run
+          .withSuccessHandler(res => {
+            showToast((res && res.message) || "Dipadam.");
+            refreshStandbyData();
+          })
+          .deleteStandbyEntry(editorSessionToken, entryId);
+      } else {
+        const logs = readLocalStandbyLogs().filter(r => r.id !== entryId);
+        writeLocalStandbyLogs(logs);
+        showToast("Rekod dipadam.");
+        refreshStandbyData();
+      }
+    }
 
     // Initialize App
     loadInitialData();
