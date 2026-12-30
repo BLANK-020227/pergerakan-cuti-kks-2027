@@ -883,8 +883,8 @@
 
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                 <div>
-                  <label class="block text-[11px] font-semibold text-[#5C5E56] mb-1">Tarikh Standby</label>
-                  <input id="sbDateInput" type="date" required min="2027-01-01" max="2027-12-31"
+                  <label class="block text-[11px] font-semibold text-[#5C5E56] mb-1">Tarikh Standby (Okt 2026 – Dis 2027)</label>
+                  <input id="sbDateInput" type="date" required min="2026-10-01" max="2027-12-31"
                     class="w-full h-10 bg-white border border-[#DFDFD6] rounded-xl px-3 text-xs font-medium" />
                 </div>
                 <div id="sbCustomHoursWrap" class="hidden">
@@ -921,7 +921,7 @@
               <div class="grid grid-cols-2 gap-2.5">
                 <div>
                   <label class="block text-[11px] font-semibold text-[#5C5E56] mb-1">Tarikh Claim</label>
-                  <input id="chDateInput" type="date" required min="2027-01-01" max="2027-12-31"
+                  <input id="chDateInput" type="date" required min="2026-10-01" max="2027-12-31"
                     class="w-full h-10 bg-white border border-[#DFDFD6] rounded-xl px-3 text-xs font-medium" />
                 </div>
                 <div>
@@ -1016,6 +1016,7 @@
                 <thead class="sticky top-0 z-10 bg-[#F6F5F0] text-[#5C5E56] border-b border-[#ECEBE4]">
                   <tr>
                     <th class="sticky left-0 z-20 bg-[#F6F5F0] py-2 px-2.5 text-left border-r border-[#ECEBE4] min-w-[165px]">Nama Petugas</th>
+                    <th class="py-2 px-1.5 text-center bg-amber-50/70 text-amber-900 border-r border-[#ECEBE4]" title="Carry Forward Okt–Dis 2026">CF 2026</th>
                     <th class="py-2 px-1.5 text-center">Jan</th>
                     <th class="py-2 px-1.5 text-center">Feb</th>
                     <th class="py-2 px-1.5 text-center">Mac</th>
@@ -3596,19 +3597,30 @@
               </div>
             </div>`).join("");
 
-        // Build Monthly Net Running Balance per Staff (Jan–Dis 2027)
+        // Build Carry Forward 2026 (Okt–Dis 2026) + Monthly Net Balance 2027 (Jan–Dis 2027)
+        const cf2026ByName = {};
         const monthDeltaByName = {};
         all.forEach(r => {
           if (r.status === "DITOLAK" || !/^\d{4}-\d{2}-\d{2}$/.test(r.date)) return;
+          const yr = Number(r.date.split("-")[0]);
           const m = Number(r.date.split("-")[1]) - 1;
-          if (!monthDeltaByName[r.name]) monthDeltaByName[r.name] = new Array(12).fill(0);
-          monthDeltaByName[r.name][m] += Number(r.hours) || 0;
+          const hrs = Number(r.hours) || 0;
+          if (yr === 2026) {
+            cf2026ByName[r.name] = Math.round(((cf2026ByName[r.name] || 0) + hrs) * 100) / 100;
+          } else if (yr === 2027) {
+            if (!monthDeltaByName[r.name]) monthDeltaByName[r.name] = new Array(12).fill(0);
+            monthDeltaByName[r.name][m] += hrs;
+          }
         });
 
         const sumBody = document.getElementById("standbyAdminSummaryBody");
         sumBody.innerHTML = sums.length === 0
-          ? `<tr><td colspan="16" class="py-4 text-center text-[#7B7D75]">Belum ada jam standby direkodkan.</td></tr>`
+          ? `<tr><td colspan="17" class="py-4 text-center text-[#7B7D75]">Belum ada jam standby direkodkan.</td></tr>`
           : sums.map(s => {
+            const cfVal = cf2026ByName[s.name] || 0;
+            const cfCell = cfVal === 0
+              ? `<td class="py-1.5 px-1.5 text-center text-[#C5C6BE] bg-amber-50/30 border-r border-[#EFEFE8]">0:00</td>`
+              : `<td class="py-1.5 px-1.5 text-center font-mono font-bold bg-amber-50/60 border-r border-[#EFEFE8] ${cfVal > 0 ? "text-amber-900" : "text-rose-700"}">${fmtHMM(cfVal, true)}</td>`;
             const deltas = monthDeltaByName[s.name] || new Array(12).fill(0);
             const hasActivity = s.standbyTotal > 0 || s.claimedApproved > 0 || s.claimedPending > 0;
             const monthCells = deltas.map(d => {
@@ -3618,6 +3630,7 @@
             return `
               <tr class="${hasActivity ? "bg-white" : "bg-[#FCFBF8]/60 text-[#9A9B93]"} hover:bg-[#F4F6EE]">
                 <td class="sticky left-0 ${hasActivity ? "bg-white text-[#1C1E1B] font-semibold" : "bg-[#FCFBF8] text-[#7B7D75]"} py-1.5 px-2.5 border-r border-[#EFEFE8] truncate max-w-[175px]" title="${escapeHtml(s.name)}">${escapeHtml(s.name)}</td>
+                ${cfCell}
                 ${monthCells}
                 <td class="py-1.5 px-2 text-center font-mono bg-emerald-50/50 text-emerald-800">${fmtHMM(s.standbyTotal)}</td>
                 <td class="py-1.5 px-2 text-center font-mono bg-cyan-50/50 text-cyan-900">${fmtHMM(s.claimedApproved + s.claimedPending)}</td>
