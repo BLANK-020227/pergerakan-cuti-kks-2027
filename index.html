@@ -745,7 +745,7 @@
 
   <!-- Modal 5: Self-Service Standby & Claim Hour (CH) -->
   <div id="standbyModal" class="hidden fixed inset-0 bg-[#1C1E1B]/45 backdrop-blur-[2px] z-50 flex items-end sm:items-center justify-center sm:p-4 no-print">
-    <div class="bg-white rounded-t-[28px] sm:rounded-[26px] shadow-2xl max-w-2xl w-full max-h-[92vh] flex flex-col overflow-hidden popover-anim sheet-anim border border-[#ECEBE4]">
+    <div class="bg-white rounded-t-[28px] sm:rounded-[26px] shadow-2xl max-w-4xl w-full max-h-[92vh] flex flex-col overflow-hidden popover-anim sheet-anim border border-[#ECEBE4]">
       <div class="sm:hidden pt-3 pb-1 flex justify-center bg-[#F6F5F0]">
         <div class="w-10 h-1 rounded-full bg-[#D5D6CE]"></div>
       </div>
@@ -947,32 +947,91 @@
               </button>
             </form>
 
-            <!-- Personal History -->
+            <!-- Personal Ledger Table (Inspired by TORES Individual Tab) -->
             <div class="space-y-2">
-              <h4 class="text-xs font-bold text-[#1C1E1B] uppercase tracking-wide">Sejarah Rekod Saya</h4>
-              <div id="standbyMyLogsList" class="space-y-1.5 max-h-56 overflow-y-auto pr-1"></div>
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h4 class="text-xs font-bold text-[#1C1E1B] uppercase tracking-wide">Jadual Rekod Standby &amp; Claim Hour Saya (2027)</h4>
+                  <p class="text-[10px] text-[#7B7D75]">Format masa <span class="font-mono">J:MM</span> · Tarikh luput automatik +3 bulan bagi rekod Collect</p>
+                </div>
+                <button type="button" onclick="exportMyStandbyCSV()"
+                  class="px-2.5 py-1 rounded-full bg-white border border-[#DFDFD6] hover:bg-[#EFEFE9] text-[10.5px] font-semibold text-[#1C1E1B] transition">
+                  ↓ CSV Saya
+                </button>
+              </div>
+              <div class="table-scroll overflow-x-auto max-h-64 border border-[#ECEBE4] rounded-xl bg-white">
+                <table class="w-full text-[11px] border-collapse tabular-nums min-w-[680px]">
+                  <thead class="sticky top-0 z-10 bg-[#F6F5F0] text-[#5C5E56] border-b border-[#ECEBE4]">
+                    <tr>
+                      <th class="sticky left-0 z-20 bg-[#F6F5F0] py-2 px-2.5 text-left border-r border-[#ECEBE4]">Tarikh</th>
+                      <th class="py-2 px-2 text-center">Jenis</th>
+                      <th class="py-2 px-2.5 text-left">Jenis Tugas &amp; Deskripsi</th>
+                      <th class="py-2 px-2 text-center">Masa</th>
+                      <th class="py-2 px-2 text-center">Jam</th>
+                      <th class="py-2 px-2 text-center">Baki</th>
+                      <th class="py-2 px-2 text-center">Luput (+3b)</th>
+                      <th class="py-2 px-2 text-center">Status</th>
+                    </tr>
+                  </thead>
+                  <tbody id="standbyMyLogsList" class="divide-y divide-[#EFEFE8]"></tbody>
+                </table>
+              </div>
             </div>
           </div>
         </div>
 
-        <!-- TAB 2: SEMAKAN ADMIN (PILIHAN B: 1-KLIK LULUS / TOLAK) -->
+        <!-- TAB 2: SEMAKAN ADMIN (Inspired by TORES PPP OPD 2027 Summary Tab) -->
         <div id="standbyAdminView" class="hidden space-y-4">
+          <!-- 4 Summary KPI Cards -->
+          <div id="standbyAdminKpis" class="grid grid-cols-2 sm:grid-cols-4 gap-2 tabular-nums">
+            <div class="bg-[#F6F5F0] border border-[#ECEBE4] rounded-xl px-3 py-2.5">
+              <p class="text-[10px] font-semibold uppercase text-[#7B7D75]">Jumlah Staf</p>
+              <p id="sbKpiStaff" class="text-lg font-bold text-[#1C1E1B] mt-0.5">0</p>
+            </div>
+            <div class="bg-emerald-50/70 border border-emerald-200/80 rounded-xl px-3 py-2.5">
+              <p class="text-[10px] font-semibold uppercase text-emerald-800">Terkumpul (+ve)</p>
+              <p id="sbKpiPlus" class="text-lg font-bold font-mono text-emerald-800 mt-0.5">0:00</p>
+            </div>
+            <div class="bg-cyan-50/70 border border-cyan-200/80 rounded-xl px-3 py-2.5">
+              <p class="text-[10px] font-semibold uppercase text-cyan-900">Diambil (-ve)</p>
+              <p id="sbKpiMinus" class="text-lg font-bold font-mono text-cyan-900 mt-0.5">0:00</p>
+            </div>
+            <div class="bg-[#1C1E1B] text-white rounded-xl px-3 py-2.5">
+              <p class="text-[10px] font-semibold uppercase text-white/65">Baki Bersih</p>
+              <p id="sbKpiNet" class="text-lg font-bold font-mono text-emerald-300 mt-0.5">0:00</p>
+            </div>
+          </div>
+
           <div class="space-y-2">
             <h3 class="text-xs font-bold text-[#1C1E1B] uppercase tracking-wide">Permohonan Claim Hour Menunggu Kelulusan</h3>
             <div id="standbyPendingList" class="space-y-2"></div>
           </div>
 
           <div class="space-y-2 pt-3 border-t border-[#EFEFE8]">
-            <h3 class="text-xs font-bold text-[#1C1E1B] uppercase tracking-wide">Ringkasan Baki Jam Standby Semua Petugas</h3>
-            <div class="overflow-x-auto border border-[#ECEBE4] rounded-xl">
-              <table class="w-full text-[11px] border-collapse tabular-nums">
-                <thead>
-                  <tr class="bg-[#F6F5F0] text-[#5C5E56] border-b border-[#ECEBE4]">
-                    <th class="py-2 px-2.5 text-left">Nama Petugas</th>
-                    <th class="py-2 px-2 text-center">Terkumpul</th>
-                    <th class="py-2 px-2 text-center">Claim Lulus</th>
-                    <th class="py-2 px-2 text-center">Menunggu</th>
-                    <th class="py-2 px-2 text-center">Baki</th>
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h3 class="text-xs font-bold text-[#1C1E1B] uppercase tracking-wide">Jadual Ringkasan Bulanan 2027 (TORES / CH)</h3>
+              <span class="text-[10px] text-[#7B7D75]">Baki dikumpul bulanan (J:MM)</span>
+            </div>
+            <div class="table-scroll overflow-x-auto max-h-72 border border-[#ECEBE4] rounded-xl bg-white">
+              <table class="w-full text-[11px] border-collapse tabular-nums min-w-[780px]">
+                <thead class="sticky top-0 z-10 bg-[#F6F5F0] text-[#5C5E56] border-b border-[#ECEBE4]">
+                  <tr>
+                    <th class="sticky left-0 z-20 bg-[#F6F5F0] py-2 px-2.5 text-left border-r border-[#ECEBE4] min-w-[165px]">Nama Petugas</th>
+                    <th class="py-2 px-1.5 text-center">Jan</th>
+                    <th class="py-2 px-1.5 text-center">Feb</th>
+                    <th class="py-2 px-1.5 text-center">Mac</th>
+                    <th class="py-2 px-1.5 text-center">Apr</th>
+                    <th class="py-2 px-1.5 text-center">Mei</th>
+                    <th class="py-2 px-1.5 text-center">Jun</th>
+                    <th class="py-2 px-1.5 text-center">Jul</th>
+                    <th class="py-2 px-1.5 text-center">Ogo</th>
+                    <th class="py-2 px-1.5 text-center">Sep</th>
+                    <th class="py-2 px-1.5 text-center">Okt</th>
+                    <th class="py-2 px-1.5 text-center">Nov</th>
+                    <th class="py-2 px-1.5 text-center">Dis</th>
+                    <th class="py-2 px-2 text-center bg-emerald-50/70 text-emerald-800">+ve</th>
+                    <th class="py-2 px-2 text-center bg-cyan-50/70 text-cyan-900">-ve</th>
+                    <th class="py-2 px-2 text-center bg-[#1C1E1B] text-white">Baki</th>
                   </tr>
                 </thead>
                 <tbody id="standbyAdminSummaryBody" class="divide-y divide-[#EFEFE8]"></tbody>
@@ -982,7 +1041,21 @@
 
           <div class="space-y-2 pt-3 border-t border-[#EFEFE8]">
             <h3 class="text-xs font-bold text-[#1C1E1B] uppercase tracking-wide">Rekod Terkini</h3>
-            <div id="standbyAdminLogsList" class="space-y-1.5 max-h-52 overflow-y-auto pr-1"></div>
+            <div class="table-scroll overflow-x-auto max-h-56 border border-[#ECEBE4] rounded-xl bg-white">
+              <table class="w-full text-[11px] border-collapse tabular-nums min-w-[600px]">
+                <thead class="sticky top-0 z-10 bg-[#F6F5F0] text-[#5C5E56] border-b border-[#ECEBE4]">
+                  <tr>
+                    <th class="py-2 px-2.5 text-left">Tarikh</th>
+                    <th class="py-2 px-2.5 text-left">Nama Petugas</th>
+                    <th class="py-2 px-2 text-left">Tugas / Catatan</th>
+                    <th class="py-2 px-2 text-center">Jam</th>
+                    <th class="py-2 px-2 text-center">Status</th>
+                    <th class="py-2 px-2 text-center"></th>
+                  </tr>
+                </thead>
+                <tbody id="standbyAdminLogsList" class="divide-y divide-[#EFEFE8]"></tbody>
+              </table>
+            </div>
           </div>
         </div>
       </div>
@@ -3400,6 +3473,58 @@
       return `<span class="px-1.5 py-0.5 rounded-full bg-[#ECEBE4] text-[#5C5E56] text-[9.5px] font-bold">DIREKOD</span>`;
     }
 
+    function fmtHMM(hoursVal, showPlus = false) {
+      const n = Number(hoursVal) || 0;
+      const sign = n < 0 ? "-" : (showPlus && n > 0 ? "+" : "");
+      const totalMins = Math.round(Math.abs(n) * 60);
+      const hh = Math.floor(totalMins / 60);
+      const mm = String(totalMins % 60).padStart(2, "0");
+      return `${sign}${hh}:${mm}`;
+    }
+
+    function standbySlotTime(category) {
+      const c = String(category || "").toUpperCase();
+      if (c === "B16 AM" || c === "TRIAGE AM") return "7:30–8:00";
+      if (c === "K5") return "7:00–8:00";
+      if (c === "B16 LUNCH") return "1:00–2:00";
+      if (c === "CH AM") return "Sesi AM";
+      if (c === "CH PM") return "Sesi PM";
+      return "≥9pm / Custom";
+    }
+
+    function addThreeMonthsDate(dateStr) {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(String(dateStr || ""))) return "—";
+      const [y, m, d] = dateStr.split("-").map(Number);
+      const dt = new Date(y, m - 1 + 3, d);
+      return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, "0")}-${String(dt.getDate()).padStart(2, "0")}`;
+    }
+
+    function exportMyStandbyCSV() {
+      if (!staffStandbyUser) return;
+      const rawLogs = (standbyCache.myLogs || []).slice().sort((a, b) => a.date.localeCompare(b.date));
+      const headers = ["Tarikh", "Jenis", "Jenis Tugas", "Deskripsi", "Masa", "Jam (J:MM)", "Baki (J:MM)", "Tarikh Luput (+3b)", "Status"];
+      const rows = [headers.join(",")];
+      let runBal = 0;
+      rawLogs.forEach(r => {
+        const countsInBal = (r.type === "STANDBY" && r.status !== "DITOLAK") || (r.type === "CLAIM" && r.status !== "DITOLAK");
+        if (countsInBal) runBal += Number(r.hours) || 0;
+        const exp = r.type === "STANDBY" ? addThreeMonthsDate(r.date) : "";
+        rows.push([
+          r.date,
+          r.type === "STANDBY" ? "Collect" : "Claim",
+          `"${r.category}"`,
+          `"${(r.note || "").replace(/"/g, '""')}"`,
+          `"${standbySlotTime(r.category)}"`,
+          fmtHMM(r.hours, true),
+          fmtHMM(runBal, false),
+          exp,
+          r.status
+        ].join(","));
+      });
+      downloadBlob("\uFEFF" + rows.join("\n"), `Rekod_Standby_CH_${staffStandbyUser.name.replace(/\s+/g, "_")}_${YEAR}.csv`, "text/csv;charset=utf-8;");
+      showToast("CSV rekod Standby / Claim Hour anda dimuat turun.");
+    }
+
     function renderStandbyUI() {
       const loggedIn = Boolean(staffStandbyUser);
       document.getElementById("standbyLoginCard").classList.toggle("hidden", loggedIn);
@@ -3410,29 +3535,56 @@
         document.getElementById("standbyUserName").textContent = staffStandbyUser.name;
         document.getElementById("standbyUserRole").textContent = staffStandbyUser.role;
         const b = standbyCache.myBalance || { standbyTotal: 0, claimedApproved: 0, claimedPending: 0, available: 0 };
-        document.getElementById("sbAvailable").textContent = `${b.available}j`;
-        document.getElementById("sbTotal").textContent = `${b.standbyTotal}j`;
-        document.getElementById("sbClaimed").textContent = `${Math.round((b.claimedApproved + b.claimedPending) * 100) / 100}j`;
+        document.getElementById("sbAvailable").textContent = fmtHMM(b.available);
+        document.getElementById("sbTotal").textContent = fmtHMM(b.standbyTotal);
+        document.getElementById("sbClaimed").textContent = fmtHMM(b.claimedApproved + b.claimedPending);
 
         const myLogsEl = document.getElementById("standbyMyLogsList");
-        const myLogs = standbyCache.myLogs || [];
-        myLogsEl.innerHTML = myLogs.length === 0
-          ? `<div class="text-xs text-[#7B7D75] text-center py-4 bg-[#F6F5F0] rounded-xl">Belum ada rekod standby atau Claim Hour.</div>`
-          : myLogs.map(r => `
-            <div class="flex items-center justify-between gap-2 bg-white border border-[#ECEBE4] rounded-xl px-3 py-2 text-xs">
-              <div class="min-w-0">
-                <div class="font-semibold text-[#1C1E1B] truncate">${escapeHtml(r.category)} ${r.note ? `<span class="font-normal text-[#7B7D75]">· ${escapeHtml(r.note)}</span>` : ""}</div>
-                <div class="text-[10px] text-[#7B7D75]">${escapeHtml(r.date)}</div>
-              </div>
-              <div class="flex items-center gap-2 shrink-0">
-                <span class="font-mono font-bold ${r.hours >= 0 ? "text-emerald-700" : "text-cyan-800"}">${r.hours >= 0 ? "+" : ""}${r.hours}j</span>
-                ${statusBadgeHtml(r.status)}
-              </div>
-            </div>`).join("");
+        const chrono = (standbyCache.myLogs || []).slice().sort((a, b2) => a.date.localeCompare(b2.date));
+        let running = 0;
+        const enriched = chrono.map(r => {
+          const active = (r.type === "STANDBY" && r.status !== "DITOLAK") || (r.type === "CLAIM" && r.status !== "DITOLAK");
+          if (active) running = Math.round((running + (Number(r.hours) || 0)) * 100) / 100;
+          return { ...r, runningBalance: running };
+        }).reverse();
+
+        myLogsEl.innerHTML = enriched.length === 0
+          ? `<tr><td colspan="8" class="py-6 text-center text-[#7B7D75]">Belum ada rekod standby atau Claim Hour.</td></tr>`
+          : enriched.map(r => {
+            const isCollect = r.type === "STANDBY";
+            const expiry = isCollect ? addThreeMonthsDate(r.date) : "—";
+            return `
+              <tr class="hover:bg-[#FAFBF7]">
+                <td class="sticky left-0 bg-white py-2 px-2.5 font-mono text-[10.5px] font-semibold text-[#1C1E1B] border-r border-[#EFEFE8] whitespace-nowrap">${escapeHtml(r.date)}</td>
+                <td class="py-2 px-2 text-center">
+                  <span class="px-1.5 py-0.5 rounded text-[9.5px] font-bold ${isCollect ? "bg-emerald-50 text-emerald-800" : "bg-cyan-50 text-cyan-800"}">${isCollect ? "Collect" : "Claim"}</span>
+                </td>
+                <td class="py-2 px-2.5">
+                  <div class="font-semibold text-[#1C1E1B]">${escapeHtml(r.category)}</div>
+                  ${r.note ? `<div class="text-[10px] text-[#7B7D75] truncate max-w-[190px]" title="${escapeHtml(r.note)}">${escapeHtml(r.note)}</div>` : ""}
+                </td>
+                <td class="py-2 px-2 text-center text-[10px] text-[#7B7D75] whitespace-nowrap">${standbySlotTime(r.category)}</td>
+                <td class="py-2 px-2 text-center font-mono font-bold whitespace-nowrap ${r.hours >= 0 ? "text-emerald-700" : "text-cyan-800"}">${fmtHMM(r.hours, true)}</td>
+                <td class="py-2 px-2 text-center font-mono font-bold text-[#1C1E1B] whitespace-nowrap">${fmtHMM(r.runningBalance)}</td>
+                <td class="py-2 px-2 text-center font-mono text-[10px] text-[#7B7D75] whitespace-nowrap">${expiry}</td>
+                <td class="py-2 px-2 text-center whitespace-nowrap">${statusBadgeHtml(r.status)}</td>
+              </tr>`;
+          }).join("");
       }
 
-      // Admin View
+      // Admin View (TORES PPP OPD 2027 Summary Matrix)
       if (canEdit) {
+        const all = standbyCache.allLogs || [];
+        const sums = standbyCache.staffSummaries || [];
+        const grandPlus = sums.reduce((acc, s) => acc + (Number(s.standbyTotal) || 0), 0);
+        const grandMinus = sums.reduce((acc, s) => acc + (Number(s.claimedApproved) || 0) + (Number(s.claimedPending) || 0), 0);
+        const grandNet = Math.round((grandPlus - grandMinus) * 100) / 100;
+
+        document.getElementById("sbKpiStaff").textContent = sums.length || staffList.length;
+        document.getElementById("sbKpiPlus").textContent = fmtHMM(grandPlus);
+        document.getElementById("sbKpiMinus").textContent = fmtHMM(grandMinus);
+        document.getElementById("sbKpiNet").textContent = fmtHMM(grandNet);
+
         const pendingEl = document.getElementById("standbyPendingList");
         const pending = standbyCache.pendingClaims || [];
         pendingEl.innerHTML = pending.length === 0
@@ -3441,7 +3593,7 @@
             <div class="flex flex-wrap items-center justify-between gap-2 bg-amber-50/70 border border-amber-200 rounded-xl px-3.5 py-2.5 text-xs">
               <div class="min-w-0">
                 <div class="font-bold text-[#1C1E1B]">${escapeHtml(r.name)} <span class="font-normal text-[#6C6E66]">(${escapeHtml(r.role)})</span></div>
-                <div class="text-[11px] text-amber-900 mt-0.5">${escapeHtml(r.category)} · <strong>${Math.abs(r.hours)} jam</strong> · ${escapeHtml(r.date)}${r.note ? ` · ${escapeHtml(r.note)}` : ""}</div>
+                <div class="text-[11px] text-amber-900 mt-0.5">${escapeHtml(r.category)} · <strong>${fmtHMM(Math.abs(r.hours))}</strong> · ${escapeHtml(r.date)}${r.note ? ` · ${escapeHtml(r.note)}` : ""}</div>
               </div>
               <div class="flex items-center gap-1.5 shrink-0">
                 <button onclick="adminReviewClaim('${escapeHtml(r.id)}', 'LULUS')" class="px-3 py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white font-semibold transition">✓ Lulus</button>
@@ -3449,35 +3601,52 @@
               </div>
             </div>`).join("");
 
+        // Build Monthly Net Running Balance per Staff (Jan–Dis 2027)
+        const monthDeltaByName = {};
+        all.forEach(r => {
+          if (r.status === "DITOLAK" || !/^\d{4}-\d{2}-\d{2}$/.test(r.date)) return;
+          const m = Number(r.date.split("-")[1]) - 1;
+          if (!monthDeltaByName[r.name]) monthDeltaByName[r.name] = new Array(12).fill(0);
+          monthDeltaByName[r.name][m] += Number(r.hours) || 0;
+        });
+
         const sumBody = document.getElementById("standbyAdminSummaryBody");
-        const sums = (standbyCache.staffSummaries || []).filter(s => s.standbyTotal > 0 || s.claimedApproved > 0 || s.claimedPending > 0);
         sumBody.innerHTML = sums.length === 0
-          ? `<tr><td colspan="5" class="py-4 text-center text-[#7B7D75]">Belum ada jam standby direkodkan.</td></tr>`
-          : sums.map(s => `
-            <tr>
-              <td class="py-1.5 px-2.5 font-semibold text-[#1C1E1B]">${escapeHtml(s.name)}</td>
-              <td class="py-1.5 px-2 text-center">${s.standbyTotal}j</td>
-              <td class="py-1.5 px-2 text-center text-cyan-800">${s.claimedApproved}j</td>
-              <td class="py-1.5 px-2 text-center text-amber-700">${s.claimedPending}j</td>
-              <td class="py-1.5 px-2 text-center font-bold text-emerald-700">${s.available}j</td>
-            </tr>`).join("");
+          ? `<tr><td colspan="16" class="py-4 text-center text-[#7B7D75]">Belum ada jam standby direkodkan.</td></tr>`
+          : sums.map(s => {
+            const deltas = monthDeltaByName[s.name] || new Array(12).fill(0);
+            const hasActivity = s.standbyTotal > 0 || s.claimedApproved > 0 || s.claimedPending > 0;
+            const monthCells = deltas.map(d => {
+              if (!d) return `<td class="py-1.5 px-1.5 text-center text-[#C5C6BE]">0:00</td>`;
+              return `<td class="py-1.5 px-1.5 text-center font-mono font-semibold ${d > 0 ? "text-emerald-700 bg-emerald-50/40" : "text-cyan-800 bg-cyan-50/40"}">${fmtHMM(d, true)}</td>`;
+            }).join("");
+            return `
+              <tr class="${hasActivity ? "bg-white" : "bg-[#FCFBF8]/60 text-[#9A9B93]"} hover:bg-[#F4F6EE]">
+                <td class="sticky left-0 ${hasActivity ? "bg-white text-[#1C1E1B] font-semibold" : "bg-[#FCFBF8] text-[#7B7D75]"} py-1.5 px-2.5 border-r border-[#EFEFE8] truncate max-w-[175px]" title="${escapeHtml(s.name)}">${escapeHtml(s.name)}</td>
+                ${monthCells}
+                <td class="py-1.5 px-2 text-center font-mono bg-emerald-50/50 text-emerald-800">${fmtHMM(s.standbyTotal)}</td>
+                <td class="py-1.5 px-2 text-center font-mono bg-cyan-50/50 text-cyan-900">${fmtHMM(s.claimedApproved + s.claimedPending)}</td>
+                <td class="py-1.5 px-2 text-center font-mono font-bold ${s.available > 0 ? "text-emerald-700" : "text-[#7B7D75]"}">${fmtHMM(s.available)}</td>
+              </tr>`;
+          }).join("");
 
         const allEl = document.getElementById("standbyAdminLogsList");
-        const all = standbyCache.allLogs || [];
         allEl.innerHTML = all.length === 0
-          ? `<div class="text-xs text-[#7B7D75] text-center py-3">Tiada rekod.</div>`
+          ? `<tr><td colspan="6" class="py-4 text-center text-[#7B7D75]">Tiada rekod.</td></tr>`
           : all.map(r => `
-            <div class="flex items-center justify-between gap-2 bg-white border border-[#ECEBE4] rounded-xl px-3 py-2 text-[11px]">
-              <div class="min-w-0">
-                <div class="font-semibold text-[#1C1E1B] truncate">${escapeHtml(r.name)} · ${escapeHtml(r.category)}</div>
-                <div class="text-[10px] text-[#7B7D75]">${escapeHtml(r.date)}${r.note ? ` · ${escapeHtml(r.note)}` : ""}</div>
-              </div>
-              <div class="flex items-center gap-1.5 shrink-0">
-                <span class="font-mono font-bold ${r.hours >= 0 ? "text-emerald-700" : "text-cyan-800"}">${r.hours >= 0 ? "+" : ""}${r.hours}j</span>
-                ${statusBadgeHtml(r.status)}
-                <button onclick="adminDeleteStandby('${escapeHtml(r.id)}')" title="Padam rekod" class="text-rose-500 hover:text-rose-700 px-1 font-bold">&times;</button>
-              </div>
-            </div>`).join("");
+            <tr class="hover:bg-[#FAFBF7]">
+              <td class="py-1.5 px-2.5 font-mono text-[10.5px] whitespace-nowrap">${escapeHtml(r.date)}</td>
+              <td class="py-1.5 px-2.5 font-semibold text-[#1C1E1B] truncate max-w-[160px]" title="${escapeHtml(r.name)}">${escapeHtml(r.name)}</td>
+              <td class="py-1.5 px-2">
+                <span class="font-semibold">${escapeHtml(r.category)}</span>
+                ${r.note ? `<span class="text-[#7B7D75]"> · ${escapeHtml(r.note)}</span>` : ""}
+              </td>
+              <td class="py-1.5 px-2 text-center font-mono font-bold whitespace-nowrap ${r.hours >= 0 ? "text-emerald-700" : "text-cyan-800"}">${fmtHMM(r.hours, true)}</td>
+              <td class="py-1.5 px-2 text-center whitespace-nowrap">${statusBadgeHtml(r.status)}</td>
+              <td class="py-1.5 px-2 text-center">
+                <button onclick="adminDeleteStandby('${escapeHtml(r.id)}')" title="Padam rekod" class="text-rose-500 hover:text-rose-700 font-bold text-sm leading-none px-1">&times;</button>
+              </td>
+            </tr>`).join("");
       }
     }
 
