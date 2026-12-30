@@ -952,7 +952,7 @@
               <div class="flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <h4 class="text-xs font-bold text-[#1C1E1B] uppercase tracking-wide">Jadual Rekod Standby &amp; Claim Hour Saya (2027)</h4>
-                  <p class="text-[10px] text-[#7B7D75]">Format masa <span class="font-mono">J:MM</span> · Tarikh luput automatik +3 bulan bagi rekod Collect</p>
+                  <p class="text-[10px] text-[#7B7D75]">Format masa <span class="font-mono">J:MM</span> · Baki dikumpul automatik tanpa had tempoh luput</p>
                 </div>
                 <button type="button" onclick="exportMyStandbyCSV()"
                   class="px-2.5 py-1 rounded-full bg-white border border-[#DFDFD6] hover:bg-[#EFEFE9] text-[10.5px] font-semibold text-[#1C1E1B] transition">
@@ -969,7 +969,6 @@
                       <th class="py-2 px-2 text-center">Masa</th>
                       <th class="py-2 px-2 text-center">Jam</th>
                       <th class="py-2 px-2 text-center">Baki</th>
-                      <th class="py-2 px-2 text-center">Luput (+3b)</th>
                       <th class="py-2 px-2 text-center">Status</th>
                     </tr>
                   </thead>
@@ -3502,13 +3501,12 @@
     function exportMyStandbyCSV() {
       if (!staffStandbyUser) return;
       const rawLogs = (standbyCache.myLogs || []).slice().sort((a, b) => a.date.localeCompare(b.date));
-      const headers = ["Tarikh", "Jenis", "Jenis Tugas", "Deskripsi", "Masa", "Jam (J:MM)", "Baki (J:MM)", "Tarikh Luput (+3b)", "Status"];
+      const headers = ["Tarikh", "Jenis", "Jenis Tugas", "Deskripsi", "Masa", "Jam (J:MM)", "Baki (J:MM)", "Status"];
       const rows = [headers.join(",")];
       let runBal = 0;
       rawLogs.forEach(r => {
         const countsInBal = (r.type === "STANDBY" && r.status !== "DITOLAK") || (r.type === "CLAIM" && r.status !== "DITOLAK");
         if (countsInBal) runBal += Number(r.hours) || 0;
-        const exp = r.type === "STANDBY" ? addThreeMonthsDate(r.date) : "";
         rows.push([
           r.date,
           r.type === "STANDBY" ? "Collect" : "Claim",
@@ -3517,7 +3515,6 @@
           `"${standbySlotTime(r.category)}"`,
           fmtHMM(r.hours, true),
           fmtHMM(runBal, false),
-          exp,
           r.status
         ].join(","));
       });
@@ -3549,10 +3546,9 @@
         }).reverse();
 
         myLogsEl.innerHTML = enriched.length === 0
-          ? `<tr><td colspan="8" class="py-6 text-center text-[#7B7D75]">Belum ada rekod standby atau Claim Hour.</td></tr>`
+          ? `<tr><td colspan="7" class="py-6 text-center text-[#7B7D75]">Belum ada rekod standby atau Claim Hour.</td></tr>`
           : enriched.map(r => {
             const isCollect = r.type === "STANDBY";
-            const expiry = isCollect ? addThreeMonthsDate(r.date) : "—";
             return `
               <tr class="hover:bg-[#FAFBF7]">
                 <td class="sticky left-0 bg-white py-2 px-2.5 font-mono text-[10.5px] font-semibold text-[#1C1E1B] border-r border-[#EFEFE8] whitespace-nowrap">${escapeHtml(r.date)}</td>
@@ -3566,7 +3562,6 @@
                 <td class="py-2 px-2 text-center text-[10px] text-[#7B7D75] whitespace-nowrap">${standbySlotTime(r.category)}</td>
                 <td class="py-2 px-2 text-center font-mono font-bold whitespace-nowrap ${r.hours >= 0 ? "text-emerald-700" : "text-cyan-800"}">${fmtHMM(r.hours, true)}</td>
                 <td class="py-2 px-2 text-center font-mono font-bold text-[#1C1E1B] whitespace-nowrap">${fmtHMM(r.runningBalance)}</td>
-                <td class="py-2 px-2 text-center font-mono text-[10px] text-[#7B7D75] whitespace-nowrap">${expiry}</td>
                 <td class="py-2 px-2 text-center whitespace-nowrap">${statusBadgeHtml(r.status)}</td>
               </tr>`;
           }).join("");
